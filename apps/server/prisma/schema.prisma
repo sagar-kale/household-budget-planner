@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  name         String
+  passwordHash String
+  households   Household[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Household {
+  id           String        @id @default(cuid())
+  name         String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+  aiSummaries  AISummary[]
+  importLogs   ImportLog[]
+  createdAt    DateTime      @default(now())
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  name         String
+  type         String        // PERSONAL | JOINT
+  color        String        @default("#6366f1")
+  householdId  String
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  importLogs   ImportLog[]
+  createdAt    DateTime      @default(now())
+
+  @@unique([name, householdId])
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  icon         String
+  color        String
+  type         String        // INCOME | EXPENSE
+  isSavings    Boolean       @default(false)
+  householdId  String
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Transaction {
+  id          String    @id @default(cuid())
+  amount      Float
+  description String
+  date        DateTime
+  type        String    // INCOME | EXPENSE
+  tags        String    @default("[]")
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+  accountId   String?
+  account     Account?  @relation(fields: [accountId], references: [id])
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Budget {
+  id          String    @id @default(cuid())
+  amount      Float
+  month       Int
+  year        Int
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([categoryId, month, year, householdId])
+}
+
+model AISummary {
+  id          String    @id @default(cuid())
+  month       Int
+  year        Int
+  content     String
+  insights    String    @default("[]")
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([month, year, householdId])
+}
+
+model ImportLog {
+  id               String    @id @default(cuid())
+  filename         String
+  transactionCount Int
+  status           String    // success | failed
+  accountId        String?
+  account          Account?  @relation(fields: [accountId], references: [id])
+  householdId      String
+  household        Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+}

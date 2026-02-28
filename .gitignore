@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+*.db
+*.db-journal
+.turbo/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+
+# Claude / AI tooling
+.claude/
+.claude-flow/
+.hive-mind/
